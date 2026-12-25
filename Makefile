@@ -1,5 +1,5 @@
 ARCHS = armv7
-TARGET ?= iphone:9.3:6.0
+TARGET ?= iphone:10.3:6.0
 THEOS_PACKAGE_SCHEME =
 
 include $(THEOS)/makefiles/common.mk
