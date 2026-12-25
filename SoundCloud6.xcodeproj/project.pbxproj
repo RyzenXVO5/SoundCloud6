@@ -1,0 +1,385 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA0000010000000000000001 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000010000000000000001 /* main.m */; };
+		AA0000020000000000000002 /* SCAppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000020000000000000002 /* SCAppDelegate.m */; };
+		AA0000030000000000000003 /* SCTrack.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000030000000000000003 /* SCTrack.m */; };
+		AA0000040000000000000004 /* SCConfig.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000040000000000000004 /* SCConfig.m */; };
+		AA0000050000000000000005 /* SCURLFetcher.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000050000000000000005 /* SCURLFetcher.m */; };
+		AA0000060000000000000006 /* SCAPIClient.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000060000000000000006 /* SCAPIClient.m */; };
+		AA0000070000000000000007 /* SCImageLoader.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000070000000000000007 /* SCImageLoader.m */; };
+		AA0000080000000000000008 /* SCFavoritesManager.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000080000000000000008 /* SCFavoritesManager.m */; };
+		AA0000090000000000000009 /* SCAudioPlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000090000000000000009 /* SCAudioPlayer.m */; };
+		AA0000100000000000000010 /* SCUIHelpers.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000100000000000000010 /* SCUIHelpers.m */; };
+		AA0000110000000000000011 /* SCTrackCell.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000110000000000000011 /* SCTrackCell.m */; };
+		AA0000120000000000000012 /* SCMiniPlayerBar.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000120000000000000012 /* SCMiniPlayerBar.m */; };
+		AA0000130000000000000013 /* SCBaseListViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000130000000000000013 /* SCBaseListViewController.m */; };
+		AA0000140000000000000014 /* SCNowPlayingViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000140000000000000014 /* SCNowPlayingViewController.m */; };
+		AA0000150000000000000015 /* SCQueueViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000150000000000000015 /* SCQueueViewController.m */; };
+		AA0000160000000000000016 /* SCSearchViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000160000000000000016 /* SCSearchViewController.m */; };
+		AA0000170000000000000017 /* SCFavoritesViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000170000000000000017 /* SCFavoritesViewController.m */; };
+		AA0000180000000000000018 /* SCSettingsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000180000000000000018 /* SCSettingsViewController.m */; };
+		AA0001010000000000000101 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB0001010000000000000101 /* UIKit.framework */; };
+		AA0001020000000000000102 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB0001020000000000000102 /* Foundation.framework */; };
+		AA0001030000000000000103 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB0001030000000000000103 /* AVFoundation.framework */; };
+		AA0001040000000000000104 /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB0001040000000000000104 /* MediaPlayer.framework */; };
+		AA0001050000000000000105 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB0001050000000000000105 /* QuartzCore.framework */; };
+		AA0001060000000000000106 /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB0001060000000000000106 /* CoreMedia.framework */; };
+		AA0001070000000000000107 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB0001070000000000000107 /* CoreGraphics.framework */; };
+		AA0002010000000000000201 /* Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = BB0002010000000000000201 /* Icon.png */; };
+		AA0002020000000000000202 /* Icon@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = BB0002020000000000000202 /* Icon@2x.png */; };
+		AA0002030000000000000203 /* Default.png in Resources */ = {isa = PBXBuildFile; fileRef = BB0002030000000000000203 /* Default.png */; };
+		AA0002040000000000000204 /* Default@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = BB0002040000000000000204 /* Default@2x.png */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		CC0000010000000000000001 /* SoundCloud6.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SoundCloud6.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB0000010000000000000001 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		BB0000020000000000000002 /* SCAppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCAppDelegate.m; sourceTree = "<group>"; };
+		BB000002H000000000000002 /* SCAppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCAppDelegate.h; sourceTree = "<group>"; };
+		BB0000030000000000000003 /* SCTrack.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCTrack.m; sourceTree = "<group>"; };
+		BB000003H000000000000003 /* SCTrack.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCTrack.h; sourceTree = "<group>"; };
+		BB0000040000000000000004 /* SCConfig.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCConfig.m; sourceTree = "<group>"; };
+		BB000004H000000000000004 /* SCConfig.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCConfig.h; sourceTree = "<group>"; };
+		BB0000050000000000000005 /* SCURLFetcher.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCURLFetcher.m; sourceTree = "<group>"; };
+		BB000005H000000000000005 /* SCURLFetcher.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCURLFetcher.h; sourceTree = "<group>"; };
+		BB0000060000000000000006 /* SCAPIClient.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCAPIClient.m; sourceTree = "<group>"; };
+		BB000006H000000000000006 /* SCAPIClient.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCAPIClient.h; sourceTree = "<group>"; };
+		BB0000070000000000000007 /* SCImageLoader.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCImageLoader.m; sourceTree = "<group>"; };
+		BB000007H000000000000007 /* SCImageLoader.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCImageLoader.h; sourceTree = "<group>"; };
+		BB0000080000000000000008 /* SCFavoritesManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCFavoritesManager.m; sourceTree = "<group>"; };
+		BB000008H000000000000008 /* SCFavoritesManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCFavoritesManager.h; sourceTree = "<group>"; };
+		BB0000090000000000000009 /* SCAudioPlayer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCAudioPlayer.m; sourceTree = "<group>"; };
+		BB000009H000000000000009 /* SCAudioPlayer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCAudioPlayer.h; sourceTree = "<group>"; };
+		BB0000100000000000000010 /* SCUIHelpers.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCUIHelpers.m; sourceTree = "<group>"; };
+		BB000010H000000000000001 /* SCUIHelpers.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCUIHelpers.h; sourceTree = "<group>"; };
+		BB0000110000000000000011 /* SCTrackCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCTrackCell.m; sourceTree = "<group>"; };
+		BB000011H000000000000011 /* SCTrackCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCTrackCell.h; sourceTree = "<group>"; };
+		BB0000120000000000000012 /* SCMiniPlayerBar.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCMiniPlayerBar.m; sourceTree = "<group>"; };
+		BB000012H000000000000012 /* SCMiniPlayerBar.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCMiniPlayerBar.h; sourceTree = "<group>"; };
+		BB0000130000000000000013 /* SCBaseListViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCBaseListViewController.m; sourceTree = "<group>"; };
+		BB000013H000000000000013 /* SCBaseListViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCBaseListViewController.h; sourceTree = "<group>"; };
+		BB0000140000000000000014 /* SCNowPlayingViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCNowPlayingViewController.m; sourceTree = "<group>"; };
+		BB000014H000000000000014 /* SCNowPlayingViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCNowPlayingViewController.h; sourceTree = "<group>"; };
+		BB0000150000000000000015 /* SCQueueViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCQueueViewController.m; sourceTree = "<group>"; };
+		BB000015H000000000000015 /* SCQueueViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCQueueViewController.h; sourceTree = "<group>"; };
+		BB0000160000000000000016 /* SCSearchViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCSearchViewController.m; sourceTree = "<group>"; };
+		BB000016H000000000000016 /* SCSearchViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCSearchViewController.h; sourceTree = "<group>"; };
+		BB0000170000000000000017 /* SCFavoritesViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCFavoritesViewController.m; sourceTree = "<group>"; };
+		BB000017H000000000000017 /* SCFavoritesViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCFavoritesViewController.h; sourceTree = "<group>"; };
+		BB0000180000000000000018 /* SCSettingsViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SCSettingsViewController.m; sourceTree = "<group>"; };
+		BB000018H000000000000018 /* SCSettingsViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SCSettingsViewController.h; sourceTree = "<group>"; };
+		BB0000900000000000000090 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BB0000910000000000000091 /* SoundCloud6-Prefix.pch */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SoundCloud6-Prefix.pch"; sourceTree = "<group>"; };
+		BB0002010000000000000201 /* Icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Icon.png; sourceTree = "<group>"; };
+		BB0002020000000000000202 /* Icon@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon@2x.png"; sourceTree = "<group>"; };
+		BB0002030000000000000203 /* Default.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Default.png; sourceTree = "<group>"; };
+		BB0002040000000000000204 /* Default@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Default@2x.png"; sourceTree = "<group>"; };
+		BB0001010000000000000101 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+		BB0001020000000000000102 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		BB0001030000000000000103 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		BB0001040000000000000104 /* MediaPlayer.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MediaPlayer.framework; path = System/Library/Frameworks/MediaPlayer.framework; sourceTree = SDKROOT; };
+		BB0001050000000000000105 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
+		BB0001060000000000000106 /* CoreMedia.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
+		BB0001070000000000000107 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		DD0000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0001010000000000000101 /* UIKit.framework in Frameworks */,
+				AA0001020000000000000102 /* Foundation.framework in Frameworks */,
+				AA0001030000000000000103 /* AVFoundation.framework in Frameworks */,
+				AA0001040000000000000104 /* MediaPlayer.framework in Frameworks */,
+				AA0001050000000000000105 /* QuartzCore.framework in Frameworks */,
+				AA0001060000000000000106 /* CoreMedia.framework in Frameworks */,
+				AA0001070000000000000107 /* CoreGraphics.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		EE0000000000000000000000 = {
+			isa = PBXGroup;
+			children = (
+				EE0000010000000000000001 /* SoundCloud6 */,
+				EE0000060000000000000006 /* Frameworks */,
+				EE0000070000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		EE0000010000000000000001 /* SoundCloud6 */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000010000000000000001 /* main.m */,
+				BB000002H000000000000002 /* SCAppDelegate.h */,
+				BB0000020000000000000002 /* SCAppDelegate.m */,
+				BB0000900000000000000090 /* Info.plist */,
+				BB0000910000000000000091 /* SoundCloud6-Prefix.pch */,
+				EE0000020000000000000002 /* Models */,
+				EE0000030000000000000003 /* Services */,
+				EE0000040000000000000004 /* ViewControllers */,
+				EE0000050000000000000005 /* Resources */,
+			);
+			path = SoundCloud6;
+			sourceTree = "<group>";
+		};
+		EE0000020000000000000002 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				BB000003H000000000000003 /* SCTrack.h */,
+				BB0000030000000000000003 /* SCTrack.m */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		EE0000030000000000000003 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				BB000004H000000000000004 /* SCConfig.h */,
+				BB0000040000000000000004 /* SCConfig.m */,
+				BB000005H000000000000005 /* SCURLFetcher.h */,
+				BB0000050000000000000005 /* SCURLFetcher.m */,
+				BB000006H000000000000006 /* SCAPIClient.h */,
+				BB0000060000000000000006 /* SCAPIClient.m */,
+				BB000007H000000000000007 /* SCImageLoader.h */,
+				BB0000070000000000000007 /* SCImageLoader.m */,
+				BB000008H000000000000008 /* SCFavoritesManager.h */,
+				BB0000080000000000000008 /* SCFavoritesManager.m */,
+				BB000009H000000000000009 /* SCAudioPlayer.h */,
+				BB0000090000000000000009 /* SCAudioPlayer.m */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		EE0000040000000000000004 /* ViewControllers */ = {
+			isa = PBXGroup;
+			children = (
+				BB000010H000000000000001 /* SCUIHelpers.h */,
+				BB0000100000000000000010 /* SCUIHelpers.m */,
+				BB000011H000000000000011 /* SCTrackCell.h */,
+				BB0000110000000000000011 /* SCTrackCell.m */,
+				BB000012H000000000000012 /* SCMiniPlayerBar.h */,
+				BB0000120000000000000012 /* SCMiniPlayerBar.m */,
+				BB000013H000000000000013 /* SCBaseListViewController.h */,
+				BB0000130000000000000013 /* SCBaseListViewController.m */,
+				BB000014H000000000000014 /* SCNowPlayingViewController.h */,
+				BB0000140000000000000014 /* SCNowPlayingViewController.m */,
+				BB000015H000000000000015 /* SCQueueViewController.h */,
+				BB0000150000000000000015 /* SCQueueViewController.m */,
+				BB000016H000000000000016 /* SCSearchViewController.h */,
+				BB0000160000000000000016 /* SCSearchViewController.m */,
+				BB000017H000000000000017 /* SCFavoritesViewController.h */,
+				BB0000170000000000000017 /* SCFavoritesViewController.m */,
+				BB000018H000000000000018 /* SCSettingsViewController.h */,
+				BB0000180000000000000018 /* SCSettingsViewController.m */,
+			);
+			path = ViewControllers;
+			sourceTree = "<group>";
+		};
+		EE0000050000000000000005 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				BB0002010000000000000201 /* Icon.png */,
+				BB0002020000000000000202 /* Icon@2x.png */,
+				BB0002030000000000000203 /* Default.png */,
+				BB0002040000000000000204 /* Default@2x.png */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		EE0000060000000000000006 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				BB0001010000000000000101 /* UIKit.framework */,
+				BB0001020000000000000102 /* Foundation.framework */,
+				BB0001030000000000000103 /* AVFoundation.framework */,
+				BB0001040000000000000104 /* MediaPlayer.framework */,
+				BB0001050000000000000105 /* QuartzCore.framework */,
+				BB0001060000000000000106 /* CoreMedia.framework */,
+				BB0001070000000000000107 /* CoreGraphics.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		EE0000070000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CC0000010000000000000001 /* SoundCloud6.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		FF0000010000000000000001 /* SoundCloud6 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF0000040000000000000004 /* Build configuration list for PBXNativeTarget "SoundCloud6" */;
+			buildPhases = (
+				DD0000020000000000000002 /* Sources */,
+				DD0000010000000000000001 /* Frameworks */,
+				DD0000030000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SoundCloud6;
+			productName = SoundCloud6;
+			productReference = CC0000010000000000000001 /* SoundCloud6.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FF0000000000000000000000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastUpgradeCheck = 0460;
+			};
+			buildConfigurationList = FF0000030000000000000003 /* Build configuration list for PBXProject "SoundCloud6" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = Vietnamese;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				vi,
+			);
+			mainGroup = EE0000000000000000000000;
+			productRefGroup = EE0000070000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FF0000010000000000000001 /* SoundCloud6 */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		DD0000030000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0002010000000000000201 /* Icon.png in Resources */,
+				AA0002020000000000000202 /* Icon@2x.png in Resources */,
+				AA0002030000000000000203 /* Default.png in Resources */,
+				AA0002040000000000000204 /* Default@2x.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		DD0000020000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000010000000000000001 /* main.m in Sources */,
+				AA0000020000000000000002 /* SCAppDelegate.m in Sources */,
+				AA0000030000000000000003 /* SCTrack.m in Sources */,
+				AA0000040000000000000004 /* SCConfig.m in Sources */,
+				AA0000050000000000000005 /* SCURLFetcher.m in Sources */,
+				AA0000060000000000000006 /* SCAPIClient.m in Sources */,
+				AA0000070000000000000007 /* SCImageLoader.m in Sources */,
+				AA0000080000000000000008 /* SCFavoritesManager.m in Sources */,
+				AA0000090000000000000009 /* SCAudioPlayer.m in Sources */,
+				AA0000100000000000000010 /* SCUIHelpers.m in Sources */,
+				AA0000110000000000000011 /* SCTrackCell.m in Sources */,
+				AA0000120000000000000012 /* SCMiniPlayerBar.m in Sources */,
+				AA0000130000000000000013 /* SCBaseListViewController.m in Sources */,
+				AA0000140000000000000014 /* SCNowPlayingViewController.m in Sources */,
+				AA0000150000000000000015 /* SCQueueViewController.m in Sources */,
+				AA0000160000000000000016 /* SCSearchViewController.m in Sources */,
+				AA0000170000000000000017 /* SCFavoritesViewController.m in Sources */,
+				AA0000180000000000000018 /* SCSettingsViewController.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		FF0000100000000000000010 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = armv7;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_REQUIRED = NO;
+				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+				GCC_PREFIX_HEADER = "SoundCloud6/SoundCloud6-Prefix.pch";
+				IPHONEOS_DEPLOYMENT_TARGET = 6.0;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALID_ARCHS = "armv7 armv7s";
+			};
+			name = Debug;
+		};
+		FF0000110000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = armv7;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_REQUIRED = NO;
+				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+				GCC_PREFIX_HEADER = "SoundCloud6/SoundCloud6-Prefix.pch";
+				IPHONEOS_DEPLOYMENT_TARGET = 6.0;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALID_ARCHS = "armv7 armv7s";
+			};
+			name = Release;
+		};
+		FF0000120000000000000012 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = SoundCloud6/Info.plist;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				WRAPPER_EXTENSION = app;
+			};
+			name = Debug;
+		};
+		FF0000130000000000000013 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = SoundCloud6/Info.plist;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				WRAPPER_EXTENSION = app;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		FF0000030000000000000003 /* Build configuration list for PBXProject "SoundCloud6" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FF0000100000000000000010 /* Debug */,
+				FF0000110000000000000011 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FF0000040000000000000004 /* Build configuration list for PBXNativeTarget "SoundCloud6" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FF0000120000000000000012 /* Debug */,
+				FF0000130000000000000013 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = FF0000000000000000000000 /* Project object */;
+}

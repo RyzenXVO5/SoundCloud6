@@ -1,0 +1,18 @@
+//
+//  SoundCloud6-Prefix.pch
+//  SoundCloud6
+//
+
+#import <Availability.h>
+
+#ifndef __IPHONE_6_0
+#warning "This project uses features available in iOS SDK 6.0 and later."
+#endif
+
+#ifdef __OBJC__
+    #import <UIKit/UIKit.h>
+    #import <Foundation/Foundation.h>
+    #import <AVFoundation/AVFoundation.h>
+    #import <MediaPlayer/MediaPlayer.h>
+    #import <QuartzCore/QuartzCore.h>
+#endif
