@@ -27,7 +27,7 @@ SoundCloud6_FILES = \
 	SoundCloud6/ViewControllers/SCSettingsViewController.m
 
 SoundCloud6_FRAMEWORKS = UIKit Foundation AVFoundation MediaPlayer QuartzCore CoreMedia CoreGraphics
-SoundCloud6_CFLAGS = -fobjc-arc -ISoundCloud6 -ISoundCloud6/Models -ISoundCloud6/Services -ISoundCloud6/ViewControllers
+SoundCloud6_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -ISoundCloud6 -ISoundCloud6/Models -ISoundCloud6/Services -ISoundCloud6/ViewControllers
 SoundCloud6_CODESIGN_FLAGS = -Sentitlements.plist
 SoundCloud6_INSTALL_PATH = /Applications
 
