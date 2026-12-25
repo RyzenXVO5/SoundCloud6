@@ -12,7 +12,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install Theos, Linux iOS toolchain & iPhoneOS 9.3 SDK (armv7)
+      - name: Install Theos, Linux iOS toolchain & iPhoneOS 10.3 SDK (armv7)
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential fakeroot rsync curl perl zip unzip git libxml2 libtinfo6 xz-utils dpkg
@@ -20,9 +20,8 @@ jobs:
           mkdir -p "$HOME/theos/toolchain" "$HOME/theos/sdks"
           curl -fsSL https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz \
             | tar -xJf - -C "$HOME/theos/toolchain/"
-          curl -fsSL https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS9.3.sdk.tar.xz \
+          curl -fsSL https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS10.3.sdk.tar.xz \
             | tar -xJf - -C "$HOME/theos/sdks/"
-          ls -la "$HOME/theos/toolchain/linux/iphone/bin" | head -30
           ls -la "$HOME/theos/sdks"
 
       - name: Build .deb and .ipa (armv7 / iOS 6.0+)
@@ -30,9 +29,10 @@ jobs:
           THEOS: /home/runner/theos
         run: |
           chmod +x build_ipa.sh
-          TARGET=iphone:9.3:6.0 ./build_ipa.sh
+          TARGET=iphone:10.3:6.0 ./build_ipa.sh
           echo "=== Verify binary architecture & min iOS version ==="
           file .theos/_/Applications/SoundCloud6.app/SoundCloud6
+          "$THEOS/toolchain/linux/iphone/bin/otool" -l .theos/_/Applications/SoundCloud6.app/SoundCloud6 | grep -A3 LC_VERSION_MIN_IPHONEOS || true
           ls -la .theos/_/Applications/SoundCloud6.app/
           ls -lh dist/
 
