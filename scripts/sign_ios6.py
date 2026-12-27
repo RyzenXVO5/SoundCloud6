@@ -54,6 +54,23 @@ FOUNDATION_ONLY_ON_IOS6 = {
     "_OBJC_CLASS_$_NSURLCredential",
 }
 
+# Symbols introduced in iOS 7-13+ that do NOT exist on iOS 6.1.3 and would crash dyld at launch.
+FORBIDDEN_POST_IOS6_SYMBOLS = {
+    "_getentropy",
+    "_clock_gettime",
+    "_memset_s",
+    "_explicit_bzero",
+    "_os_log_type_enabled",
+    "_os_unfair_lock_lock",
+    "___chkstk_darwin",
+    "_objc_alloc",
+    "_objc_alloc_init",
+    "_objc_opt_class",
+    "_objc_opt_new",
+    "_objc_opt_isKindOfClass",
+    "_objc_opt_respondsToSelector",
+}
+
 
 def align_up(val, align):
     return (val + align - 1) & ~(align - 1)
@@ -322,6 +339,8 @@ def verify_binary(bin_path):
     for dylib, sym in sorted(bindings):
         if sym in FOUNDATION_ONLY_ON_IOS6 and "/Foundation.framework/" not in dylib:
             errors.append(f"iOS 6 dyld crash risk: {sym} bound to {dylib} instead of Foundation.framework")
+        if sym in FORBIDDEN_POST_IOS6_SYMBOLS:
+            errors.append(f"iOS 6 dyld crash risk: post-iOS 6 symbol {sym} imported from {dylib}")
 
     # Verify Code Signature
     if info["cs_cmd_off"] is None:
