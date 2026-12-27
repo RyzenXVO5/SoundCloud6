@@ -75,10 +75,10 @@ typedef enum {
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (section == 0) {
-        return @"Khuyên dùng Chế độ Proxy (chạy sc_relay.py trên máy tính cùng Wi-Fi) để vượt qua giới hạn SSL/TLS cũ trên iOS 6.1.3 và phát nhạc MP3 tua mượt.";
+        return @"Không cần bật Proxy! Từ v1.1 ứng dụng đã tích hợp sẵn TLS 1.2 hiện đại (mbedTLS) và bộ chuyển luồng AAC ngay trên iPhone 4s để dùng độc lập mọi lúc mọi nơi. Chỉ bật Proxy nếu bạn muốn đi qua máy tính.";
     }
     if (section == 1) {
-        return @"Chế độ Trực tiếp yêu cầu iPhone 4s đã cài chứng chỉ gốc mới (ISRG Root X1 / DigiCert) và tự động lấy client_id từ SoundCloud.";
+        return @"Chế độ Trực tiếp chạy hoàn toàn độc lập bằng mbedTLS (TLS 1.2 AES-GCM / ChaCha20), tự lấy client_id và tự phát nhạc SoundCloud trên mọi Wi-Fi.";
     }
     return nil;
 }
@@ -172,7 +172,7 @@ typedef enum {
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         if (indexPath.row == 0) {
             cell.textLabel.text = @"SoundCloud6 (iOS 6.1.3)";
-            cell.detailTextLabel.text = @"v1.0 (armv7)";
+            cell.detailTextLabel.text = @"v1.1 (armv7 + TLS 1.2)";
         } else {
             NSUInteger favCount = [[SCFavoritesManager sharedManager] favorites].count;
             cell.textLabel.text = @"Bài hát yêu thích đã lưu";
