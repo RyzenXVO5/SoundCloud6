@@ -4,7 +4,7 @@
 //
 
 #import "SCLocalHLSProxy.h"
-#import "SCURLFetcher.h"
+#import "SCModernTLSClient.h"
 #import <sys/socket.h>
 #import <netinet/in.h>
 #import <arpa/inet.h>
@@ -278,16 +278,19 @@ static NSData *SCConvertFMP4SegmentToADTS(NSData *segData, uint8_t aot, uint8_t 
 
 - (NSData *)syncFetchURL:(NSURL *)url {
     if (!url) return nil;
-    __block NSData *result = nil;
-    dispatch_semaphore_t sem = dispatch_semaphore_create(0);
-    [SCURLFetcher fetchURL:url headers:nil timeout:20.0 completion:^(NSData *data, NSInteger statusCode, NSError *error) {
-        if (!error && statusCode < 400 && data.length > 0) {
-            result = data;
-        }
-        dispatch_semaphore_signal(sem);
-    }];
-    dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(22.0 * NSEC_PER_SEC)));
-    return result;
+    NSInteger code = 0;
+    NSError *err = nil;
+    NSData *data = [SCModernTLSClient syncFetchURL:url
+                                           headers:nil
+                                           timeout:20.0
+                                stopAtNonShortlink:NO
+                                        statusCode:&code
+                                          finalURL:nil
+                                             error:&err];
+    if (err || code >= 400 || data.length == 0) {
+        return nil;
+    }
+    return data;
 }
 
 - (void)sendHTTPResponse:(int)fd status:(NSString *)status contentType:(NSString *)ct body:(NSData *)body headOnly:(BOOL)headOnly {
