@@ -5,11 +5,13 @@ SoundCloud6 Companion Relay Server for iPhone 4s (iOS 6.1.3)
 Zero external dependencies (Python 3 standard library only).
 
 Why this exists:
-- iOS 6.1.3 uses an outdated 2013 TLS stack that fails to negotiate modern TLS 1.3 /
-  Cloudflare ciphers used by api-v2.soundcloud.com and sndcdn.com.
-- This lightweight relay runs on your PC/Mac/Raspberry Pi on the same Wi-Fi network,
-  handles modern HTTPS + automatic SoundCloud client_id extraction, and serves clean
-  HTTP JSON, artwork thumbnails, and seekable MP3/HLS streams to your iPhone 4s.
+- iOS 6.1.3 uses an outdated 2013 TLS stack that often fails to negotiate modern
+  TLS 1.2/1.3 cipher suites used by soundcloud.com / api-v2.soundcloud.com.
+- Modern SoundCloud streams use fMP4 HLS v7 (init.mp4 + dataNNN.m4s AAC-LC), which
+  iOS 6.1.3 AVPlayer does not support natively (Apple added fMP4 HLS in iOS 10).
+- This relay handles modern HTTPS + client_id scraping + on-the-fly lossless fMP4
+  -> ADTS (.aac) HLS v3 transmuxing so iPhone 4s plays crisp AAC natively with
+  instant seeking and Lock Screen artwork.
 
 Usage:
     python3 sc_relay.py --port 8086
@@ -20,6 +22,7 @@ import json
 import os
 import re
 import socket
+import struct
 import sys
 import threading
 import time
@@ -32,9 +35,138 @@ from socketserver import ThreadingMixIn
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/124.0.0.0 Safari/537.36"
+    "Chrome/126.0.0.0 Safari/537.36"
 )
 SC_API_BASE = "https://api-v2.soundcloud.com"
+
+
+def parse_audio_specific_config(init_bytes):
+    """Extract (aot, freq_idx, chan_cfg) from init.mp4 esds box."""
+    aot, freq_idx, chan_cfg = 2, 4, 2  # AAC-LC, 44100Hz, stereo defaults
+    pos = init_bytes.find(b"esds")
+    if pos < 4:
+        return aot, freq_idx, chan_cfg
+    box_size = struct.unpack_from(">I", init_bytes, pos - 4)[0]
+    p = pos + 8  # skip 'esds' + version/flags
+    end = min(len(init_bytes), pos - 4 + box_size)
+    while p + 2 < end:
+        tag = init_bytes[p]
+        p += 1
+        dlen = 0
+        for _ in range(4):
+            if p >= end:
+                break
+            x = init_bytes[p]
+            p += 1
+            dlen = (dlen << 7) | (x & 0x7F)
+            if (x & 0x80) == 0:
+                break
+        if tag == 0x03:
+            p += 3
+        elif tag == 0x04:
+            p += 13
+        elif tag == 0x05:
+            if p + 2 <= end:
+                b0, b1 = init_bytes[p], init_bytes[p + 1]
+                a = (b0 >> 3) & 0x1F
+                f = ((b0 & 0x07) << 1) | ((b1 >> 7) & 0x01)
+                c = (b1 >> 3) & 0x0F
+                if 1 <= a <= 4 and f <= 12 and 1 <= c <= 7:
+                    aot, freq_idx, chan_cfg = a, f, c
+            break
+        else:
+            p += dlen
+    return aot, freq_idx, chan_cfg
+
+
+def fmp4_segment_to_adts(seg_bytes, aot=2, freq_idx=4, chan_cfg=2):
+    """Losslessly convert an fMP4 (.m4s) AAC segment into ADTS (.aac) frames."""
+    trun_pos = seg_bytes.find(b"trun")
+    mdat_pos = seg_bytes.find(b"mdat")
+    if trun_pos < 4 or mdat_pos < 4:
+        return None
+
+    trun_flags = (
+        (seg_bytes[trun_pos + 5] << 16)
+        | (seg_bytes[trun_pos + 6] << 8)
+        | seg_bytes[trun_pos + 7]
+    )
+    sample_count = struct.unpack_from(">I", seg_bytes, trun_pos + 8)[0]
+    mdat_size = struct.unpack_from(">I", seg_bytes, mdat_pos - 4)[0]
+    mdat_start = mdat_pos + 4
+    mdat_end = min(len(seg_bytes), mdat_pos - 4 + mdat_size) if mdat_size >= 8 else len(seg_bytes)
+
+    default_sample_size = 0
+    tfhd_pos = seg_bytes.find(b"tfhd")
+    if tfhd_pos >= 4 and tfhd_pos + 12 <= len(seg_bytes):
+        tfhd_flags = (
+            (seg_bytes[tfhd_pos + 5] << 16)
+            | (seg_bytes[tfhd_pos + 6] << 8)
+            | seg_bytes[tfhd_pos + 7]
+        )
+        fp = tfhd_pos + 12
+        if tfhd_flags & 0x000001:
+            fp += 8
+        if tfhd_flags & 0x000002:
+            fp += 4
+        if tfhd_flags & 0x000008:
+            fp += 4
+        if (tfhd_flags & 0x000010) and fp + 4 <= len(seg_bytes):
+            default_sample_size = struct.unpack_from(">I", seg_bytes, fp)[0]
+
+    tp = trun_pos + 12
+    if trun_flags & 0x000001:
+        tp += 4  # data_offset
+    if trun_flags & 0x000004:
+        tp += 4  # first_sample_flags
+
+    profile = max(0, aot - 1)  # ADTS profile = AOT - 1 (AAC-LC = 1)
+    mp = mdat_start
+    out = bytearray()
+
+    for _ in range(sample_count):
+        sample_size = default_sample_size
+        if trun_flags & 0x000100:
+            tp += 4
+        if trun_flags & 0x000200:
+            if tp + 4 > len(seg_bytes):
+                break
+            sample_size = struct.unpack_from(">I", seg_bytes, tp)[0]
+            tp += 4
+        if trun_flags & 0x000400:
+            tp += 4
+        if trun_flags & 0x000800:
+            tp += 4
+        if sample_size <= 0 or mp + sample_size > mdat_end:
+            break
+
+        frame_len = sample_size + 7
+        out.append(0xFF)
+        out.append(0xF1)
+        out.append(((profile & 0x03) << 6) | ((freq_idx & 0x0F) << 2) | ((chan_cfg >> 2) & 0x01))
+        out.append(((chan_cfg & 0x03) << 6) | ((frame_len >> 11) & 0x03))
+        out.append((frame_len >> 3) & 0xFF)
+        out.append(((frame_len & 0x07) << 5) | 0x1F)
+        out.append(0xFC)
+        out.extend(seg_bytes[mp : mp + sample_size])
+        mp += sample_size
+
+    return bytes(out) if out else None
+
+
+def normalize_sc_url(raw_input):
+    text = (raw_input or "").strip()
+    m = re.search(r"https?://[^\s\"'<>]+", text, re.IGNORECASE)
+    if m:
+        text = m.group(0)
+    elif text and not text.startswith(("http://", "https://")):
+        text = "https://" + text
+    text = re.sub(r"^https?://(m|mobile|www)\.soundcloud\.com/", "https://soundcloud.com/", text, flags=re.IGNORECASE)
+    text = re.sub(r"^http://soundcloud\.com/", "https://soundcloud.com/", text, flags=re.IGNORECASE)
+    text = text.split("#", 1)[0]
+    if "?" in text and "secret_token=" not in text.lower():
+        text = text.split("?", 1)[0]
+    return text
 
 
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
@@ -48,7 +180,6 @@ class SoundCloudEngine:
         self._forced_client_id = forced_client_id
         self._client_id = forced_client_id
         self._client_id_fetched_at = 0.0
-        # Cache resolved signed stream URLs for 8 minutes so AVPlayer Range seeks are instant
         self._stream_cache = {}  # key -> (expires_at, final_url, protocol)
 
     def _http_get(self, url, headers=None, timeout=20):
@@ -64,14 +195,9 @@ class SoundCloudEngine:
             if self._forced_client_id:
                 return self._forced_client_id
             now = time.time()
-            if (
-                not force_refresh
-                and self._client_id
-                and (now - self._client_id_fetched_at) < 3600
-            ):
+            if not force_refresh and self._client_id and (now - self._client_id_fetched_at) < 3600:
                 return self._client_id
 
-        # Scrape fresh client_id outside lock
         cid = self._scrape_client_id()
         if cid:
             with self._lock:
@@ -83,10 +209,7 @@ class SoundCloudEngine:
         try:
             _, _, body, _ = self._http_get("https://soundcloud.com/", timeout=20)
             html = body.decode("utf-8", errors="ignore")
-            script_urls = re.findall(
-                r"https://a-v2\.sndcdn\.com/assets/[^\"'\s]+\.js", html
-            )
-            # Check from the end backwards (client_id is typically in one of the last bundles)
+            script_urls = re.findall(r"https://a-v2\.sndcdn\.com/assets/[^\"'\s]+\.js", html)
             seen = set()
             ordered = []
             for u in reversed(script_urls):
@@ -95,8 +218,8 @@ class SoundCloudEngine:
                     ordered.append(u)
 
             patterns = [
-                r'client_id:"([a-zA-Z0-9]{20,40})"',
-                r"client_id:'([a-zA-Z0-9]{20,40})'",
+                r'client_id\s*:\s*"([a-zA-Z0-9]{20,40})"',
+                r"client_id\s*:\s*'([a-zA-Z0-9]{20,40})'",
                 r"client_id=([a-zA-Z0-9]{20,40})",
             ]
             for js_url in ordered[:10]:
@@ -141,7 +264,9 @@ class SoundCloudEngine:
         media = track_dict.get("media") or {}
         transcodings = media.get("transcodings") or []
         best_prog = None
-        best_hls = None
+        best_hls_mp3 = None
+        best_hls_aac_hq = None
+        best_hls_aac = None
         fallback = None
 
         for tc in transcodings:
@@ -151,19 +276,27 @@ class SoundCloudEngine:
             fmt = tc.get("format") or {}
             proto = (fmt.get("protocol") or "").lower()
             mime = (fmt.get("mime_type") or "").lower()
-            is_mpeg = "mpeg" in mime
-            is_aac = "aac" in mime or "mp4" in mime
-            is_ogg = "ogg" in mime or "opus" in mime
+            preset = (tc.get("preset") or "").lower()
+
+            is_mpegurl = "mpegurl" in mime
+            is_mpeg = (not is_mpegurl) and ("mpeg" in mime)
+            is_aac = ("mp4" in mime) or ("aac" in mime)
+            is_ogg = ("ogg" in mime) or ("opus" in mime)
 
             if proto == "progressive" and (is_mpeg or is_aac):
                 best_prog = (tc_url, "progressive")
                 break
-            if proto == "hls" and (is_mpeg or is_aac) and not best_hls:
-                best_hls = (tc_url, "hls")
-            elif not is_ogg and not fallback:
+            if proto == "hls" and is_mpeg and not best_hls_mp3:
+                best_hls_mp3 = (tc_url, "hls")
+            elif proto == "hls" and is_aac:
+                if "160" in preset and not best_hls_aac_hq:
+                    best_hls_aac_hq = (tc_url, "hls")
+                elif not best_hls_aac:
+                    best_hls_aac = (tc_url, "hls")
+            elif not is_ogg and not is_mpegurl and not fallback:
                 fallback = (tc_url, proto or "progressive")
 
-        return best_prog or best_hls or fallback or (None, None)
+        return best_prog or best_hls_mp3 or best_hls_aac_hq or best_hls_aac or fallback or (None, None)
 
     @classmethod
     def normalize_track(cls, raw):
@@ -187,7 +320,7 @@ class SoundCloudEngine:
             "permalink_url": raw.get("permalink_url") or "",
             "track_authorization": raw.get("track_authorization") or "",
             "transcoding_url": tc_url or "",
-            "stream_protocol": proto or "progressive",
+            "stream_protocol": proto or "hls",
             "genre": raw.get("genre") or "",
             "playback_count": raw.get("playback_count") or 0,
         }
@@ -205,12 +338,11 @@ class SoundCloudEngine:
         return tracks
 
     def resolve_url(self, sc_url):
-        # Expand on.soundcloud.com short links first
-        target = sc_url.strip()
-        if "on.soundcloud.com" in target:
+        target = normalize_sc_url(sc_url)
+        if "on.soundcloud.com" in target.lower() or "snd.sc" in target.lower():
             try:
                 _, _, _, final_url = self._http_get(target, timeout=15)
-                target = final_url
+                target = normalize_sc_url(final_url)
             except Exception:
                 pass
 
@@ -218,7 +350,6 @@ class SoundCloudEngine:
         kind = data.get("kind")
         if kind == "playlist":
             raw_tracks = data.get("tracks") or []
-            # Some playlist tracks only contain IDs; batch hydrate if needed
             missing_ids = [
                 str(t["id"])
                 for t in raw_tracks
@@ -278,15 +409,12 @@ class SoundCloudEngine:
             if cached and cached[0] > now:
                 return cached[1], cached[2]
 
-        # Try provided transcoding URL first; if missing or expired, refresh track metadata
         resolved_url = None
-        protocol = "progressive"
+        protocol = "hls"
 
         if tc_url:
             try:
-                params = {}
-                if auth:
-                    params["track_authorization"] = auth
+                params = {"track_authorization": auth} if auth else {}
                 resp = self.api_get_json(tc_url, params=params)
                 if resp.get("url"):
                     resolved_url = resp["url"]
@@ -302,14 +430,14 @@ class SoundCloudEngine:
                 except Exception:
                     track_data = None
             if not track_data and permalink_url:
-                track_data = self.api_get_json("/resolve", {"url": permalink_url})
+                track_data = self.api_get_json("/resolve", {"url": normalize_sc_url(permalink_url)})
 
             if not isinstance(track_data, dict):
                 raise RuntimeError("Could not refresh track metadata from SoundCloud")
 
             fresh_tc, fresh_proto = self.pick_best_transcoding(track_data)
             if not fresh_tc:
-                raise RuntimeError("No iOS 6 compatible MP3/HLS stream found for this track")
+                raise RuntimeError("No compatible MP3/AAC stream found for this track")
 
             fresh_auth = track_data.get("track_authorization") or ""
             params = {"track_authorization": fresh_auth} if fresh_auth else {}
@@ -368,11 +496,7 @@ class RelayHandler(BaseHTTPRequestHandler):
                 cid = ENGINE.get_client_id()
                 self.send_json(
                     200,
-                    {
-                        "ok": True,
-                        "service": "SoundCloud6 Relay",
-                        "client_id_ok": bool(cid),
-                    },
+                    {"ok": True, "service": "SoundCloud6 Relay", "client_id_ok": bool(cid)},
                 )
                 return
 
@@ -400,15 +524,13 @@ class RelayHandler(BaseHTTPRequestHandler):
 
             if path == "/api/artwork":
                 img_url = q("url").strip()
-                if not img_url or not (
-                    img_url.startswith("http://") or img_url.startswith("https://")
-                ):
+                if not img_url or not img_url.startswith(("http://", "https://")):
                     self.send_json(400, {"error": "Invalid artwork url"})
                     return
                 self._proxy_binary(img_url, head_only=head_only, default_ct="image/jpeg")
                 return
 
-            if path == "/api/stream":
+            if path in ("/api/stream", "/api/stream.m3u8", "/api/stream.mp3"):
                 tid = q("id").strip()
                 sc_url = q("url").strip()
                 tc_url = q("tc").strip()
@@ -427,11 +549,33 @@ class RelayHandler(BaseHTTPRequestHandler):
                     )
                 return
 
-            if path == "/api/hls":
+            if path in ("/api/aac", "/api/aac.aac"):
+                seg_url = q("url").strip()
+                aot = int(q("aot", "2") or "2")
+                freq = int(q("freq", "4") or "4")
+                ch = int(q("ch", "2") or "2")
+                if not seg_url.startswith(("http://", "https://")):
+                    self.send_json(400, {"error": "Invalid segment url"})
+                    return
+                req = urllib.request.Request(seg_url, headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(req, timeout=25) as resp:
+                    m4s_bytes = resp.read()
+                adts = fmp4_segment_to_adts(m4s_bytes, aot=aot, freq_idx=freq, chan_cfg=ch)
+                if not adts:
+                    self.send_json(502, {"error": "Failed to transmux fMP4 segment to ADTS"})
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/aac")
+                self.send_header("Content-Length", str(len(adts)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                if not head_only:
+                    self.wfile.write(adts)
+                return
+
+            if path in ("/api/hls", "/api/hls.m3u8", "/api/hls.mp3"):
                 target = q("url").strip()
-                if not target or not (
-                    target.startswith("http://") or target.startswith("https://")
-                ):
+                if not target or not target.startswith(("http://", "https://")):
                     self.send_json(400, {"error": "Invalid HLS url"})
                     return
                 if ".m3u8" in target:
@@ -458,12 +602,32 @@ class RelayHandler(BaseHTTPRequestHandler):
         with urllib.request.urlopen(req, timeout=20) as resp:
             raw = resp.read().decode("utf-8", errors="ignore")
 
+        # Detect fMP4 HLS v7 (#EXT-X-MAP:URI="init.mp4") -> transmux to iOS 6-native HLS v3 ADTS .aac
+        is_fmp4 = False
+        aot, freq_idx, chan_cfg = 2, 4, 2
+        map_match = re.search(r'#EXT-X-MAP:URI="([^"]+)"', raw)
+        if map_match:
+            is_fmp4 = True
+            init_url = urllib.parse.urljoin(m3u8_url, map_match.group(1))
+            try:
+                init_req = urllib.request.Request(init_url, headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(init_req, timeout=20) as init_resp:
+                    aot, freq_idx, chan_cfg = parse_audio_specific_config(init_resp.read())
+            except Exception:
+                pass
+
         base_proxy = self._base_url()
         out_lines = []
         for line in raw.splitlines():
             stripped = line.strip()
-            if not stripped or stripped.startswith("#"):
-                # Rewrite URI="..." attributes inside EXT-X-KEY / EXT-X-MAP if present
+            if not stripped:
+                continue
+            if stripped.startswith("#EXT-X-MAP:"):
+                continue  # Strip fMP4 map for iOS 6 HLS v3
+            if stripped.startswith("#EXT-X-VERSION:") and is_fmp4:
+                out_lines.append("#EXT-X-VERSION:3")
+                continue
+            if stripped.startswith("#"):
                 if 'URI="' in line:
                     def repl(m):
                         abs_u = urllib.parse.urljoin(m3u8_url, m.group(1))
@@ -472,7 +636,13 @@ class RelayHandler(BaseHTTPRequestHandler):
                 out_lines.append(line)
             else:
                 abs_seg = urllib.parse.urljoin(m3u8_url, stripped)
-                proxied = f"{base_proxy}/api/hls?url={urllib.parse.quote(abs_seg, safe='')}"
+                if is_fmp4:
+                    proxied = (
+                        f"{base_proxy}/api/aac.aac?aot={aot}&freq={freq_idx}&ch={chan_cfg}"
+                        f"&url={urllib.parse.quote(abs_seg, safe='')}"
+                    )
+                else:
+                    proxied = f"{base_proxy}/api/hls?url={urllib.parse.quote(abs_seg, safe='')}"
                 out_lines.append(proxied)
 
         body = ("\n".join(out_lines) + "\n").encode("utf-8")
@@ -503,8 +673,7 @@ class RelayHandler(BaseHTTPRequestHandler):
             raise
 
         with resp:
-            status = resp.status
-            self.send_response(status)
+            self.send_response(resp.status)
             ct = resp.headers.get("Content-Type") or default_ct
             self.send_header("Content-Type", ct)
             if resp.headers.get("Content-Length"):
@@ -561,7 +730,7 @@ def main():
         print("  SoundCloud client_id : Chua lay duoc (se thu lai khi co request)")
 
     lan_ip = get_lan_ip()
-    print(f"  Dia chi nhap tren iPhone 4s (Cai dat -> Proxy):")
+    print("  Dia chi nhap tren iPhone 4s (Cai dat -> Proxy):")
     print(f"    http://{lan_ip}:{args.port}")
     print("  Nhan Ctrl+C de dung server.")
     print("============================================================")
