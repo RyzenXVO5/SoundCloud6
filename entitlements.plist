@@ -4,7 +4,5 @@
 <dict>
     <key>application-identifier</key>
     <string>com.classic.soundcloud6</string>
-    <key>com.apple.private.security.no-container</key>
-    <false/>
 </dict>
 </plist>
