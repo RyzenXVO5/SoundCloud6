@@ -163,7 +163,9 @@
 
     BOOL isURL = ([trimmed rangeOfString:@"soundcloud.com" options:NSCaseInsensitiveSearch].location != NSNotFound ||
                   [trimmed rangeOfString:@"on.soundcloud.com" options:NSCaseInsensitiveSearch].location != NSNotFound ||
-                  [trimmed hasPrefix:@"http://"] || [trimmed hasPrefix:@"https://"]);
+                  [trimmed rangeOfString:@"snd.sc" options:NSCaseInsensitiveSearch].location != NSNotFound ||
+                  [trimmed rangeOfString:@"http://" options:NSCaseInsensitiveSearch].location != NSNotFound ||
+                  [trimmed rangeOfString:@"https://" options:NSCaseInsensitiveSearch].location != NSNotFound);
 
     __weak typeof(self) weakSelf = self;
     SCTracksCompletion handler = ^(NSArray *tracks, NSError *error) {
