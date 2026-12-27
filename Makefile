@@ -15,6 +15,7 @@ SoundCloud6_FILES = \
 	SoundCloud6/Services/SCAPIClient.m \
 	SoundCloud6/Services/SCImageLoader.m \
 	SoundCloud6/Services/SCFavoritesManager.m \
+	SoundCloud6/Services/SCLocalHLSProxy.m \
 	SoundCloud6/Services/SCAudioPlayer.m \
 	SoundCloud6/ViewControllers/SCUIHelpers.m \
 	SoundCloud6/ViewControllers/SCTrackCell.m \
