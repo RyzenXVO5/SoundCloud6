@@ -60,13 +60,23 @@ cat > "$SRC/include/mbedtls/mbedtls_ios6_config.h" << 'EOF'
 #undef MBEDTLS_NET_C
 #undef MBEDTLS_TIMING_C
 #undef MBEDTLS_FS_IO
+#undef MBEDTLS_PSA_ITS_FILE_C
+#undef MBEDTLS_PSA_CRYPTO_STORAGE_C
 #undef MBEDTLS_HAVE_TIME_DATE
 
 /* Lean TLS 1.2 client-only build for iPhone 4s (armv7) */
 #undef MBEDTLS_SSL_SRV_C
+#undef MBEDTLS_SSL_CACHE_C
+#undef MBEDTLS_SSL_COOKIE_C
+#undef MBEDTLS_SSL_TICKET_C
 #undef MBEDTLS_SSL_PROTO_TLS1
 #undef MBEDTLS_SSL_PROTO_TLS1_1
+#undef MBEDTLS_SSL_CBC_RECORD_SPLITTING
 #undef MBEDTLS_SSL_PROTO_DTLS
+#undef MBEDTLS_SSL_DTLS_HELLO_VERIFY
+#undef MBEDTLS_SSL_DTLS_ANTI_REPLAY
+#undef MBEDTLS_SSL_DTLS_BADMAC_LIMIT
+#undef MBEDTLS_SSL_DTLS_CLIENT_PORT_REUSE
 #undef MBEDTLS_DES_C
 #undef MBEDTLS_ARC4_C
 #undef MBEDTLS_CAMELLIA_C
@@ -90,18 +100,20 @@ with open(p, "w", encoding="utf-8") as f:
     f.write(txt)
 PY
 
-CFLAGS="-arch armv7 -isysroot $SDK -miphoneos-version-min=6.0 -Os -fPIC -fno-common -I$SRC/include -I$SRC/library -Wno-deprecated-declarations -Wno-unused-function"
+CFLAGS="-target armv7-apple-ios6.0 -isysroot $SDK -Os -fPIC -fno-common -I$SRC/include -I$SRC/library -Wno-deprecated-declarations -Wno-unused-function"
 
 OBJ_DIR="$WORK/obj"
 mkdir -p "$OBJ_DIR"
 
-echo "==> Compiling mbedTLS $MBED_VER for armv7 (iOS 6.0)..."
+echo "==> Compiling mbedTLS $MBED_VER for armv7-apple-ios6.0..."
 export CC CFLAGS OBJ_DIR
 find "$SRC/library" -maxdepth 1 -name '*.c' | sort | xargs -P "$(nproc)" -I {} bash -c '
     src="$1"
     base="$(basename "$src" .c)"
     "$CC" $CFLAGS -c "$src" -o "$OBJ_DIR/${base}.o"
 ' _ {}
+
+file "$OBJ_DIR/ssl_tls.o"
 
 echo "==> Archiving libmbedtls_ios6.a..."
 "$AR" rcs "$OUT_DIR/libmbedtls_ios6.a" "$OBJ_DIR"/*.o
