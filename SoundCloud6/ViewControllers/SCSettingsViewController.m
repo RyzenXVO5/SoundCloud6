@@ -172,7 +172,7 @@ typedef enum {
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         if (indexPath.row == 0) {
             cell.textLabel.text = @"SoundCloud6 (iOS 6.1.3)";
-            cell.detailTextLabel.text = @"v1.1 (armv7 + TLS 1.2)";
+            cell.detailTextLabel.text = @"v1.1.1 (armv7 + TLS 1.2)";
         } else {
             NSUInteger favCount = [[SCFavoritesManager sharedManager] favorites].count;
             cell.textLabel.text = @"Bài hát yêu thích đã lưu";
@@ -200,7 +200,7 @@ typedef enum {
             tf.text = cfg.proxyBaseURL;
             tf.keyboardType = UIKeyboardTypeURL;
             tf.autocapitalizationType = UITextAutocapitalizationTypeNone;
-            tf.autocorrectionType = UITextAutocorrectionTypeNo;
+            tf.autocorrectionType = UITextAutocapitalizationTypeNo;
             [alert show];
         } else if (indexPath.row == 2) {
             [self runConnectionTest];
