@@ -11,6 +11,7 @@ SoundCloud6_FILES = \
 	SoundCloud6/SCAppDelegate.m \
 	SoundCloud6/Models/SCTrack.m \
 	SoundCloud6/Services/SCConfig.m \
+	SoundCloud6/Services/SCModernTLSClient.m \
 	SoundCloud6/Services/SCURLFetcher.m \
 	SoundCloud6/Services/SCAPIClient.m \
 	SoundCloud6/Services/SCImageLoader.m \
@@ -28,7 +29,8 @@ SoundCloud6_FILES = \
 	SoundCloud6/ViewControllers/SCSettingsViewController.m
 
 SoundCloud6_FRAMEWORKS = UIKit Foundation AVFoundation MediaPlayer QuartzCore CoreMedia CoreGraphics
-SoundCloud6_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -ISoundCloud6 -ISoundCloud6/Models -ISoundCloud6/Services -ISoundCloud6/ViewControllers
+SoundCloud6_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -ISoundCloud6 -ISoundCloud6/Models -ISoundCloud6/Services -ISoundCloud6/ViewControllers -Ivendor/mbedtls/include
+SoundCloud6_LDFLAGS = -Lvendor/mbedtls -lmbedtls_ios6
 SoundCloud6_CODESIGN_FLAGS = -Sentitlements.plist
 SoundCloud6_INSTALL_PATH = /Applications
 
