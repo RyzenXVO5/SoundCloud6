@@ -42,8 +42,8 @@ CS_HASHTYPE_SHA1 = 1
 PAGE_SHIFT = 12
 PAGE_SIZE = 1 << PAGE_SHIFT  # 4096 bytes
 
-# Foundation symbols that lived in Foundation.framework on iOS 6.1.3,
-# NOT in CFNetwork.framework or CoreFoundation.framework (Apple moved them in iOS 7-9).
+# Networking symbols that lived in Foundation.framework on iOS 6.1.3,
+# NOT in CFNetwork.framework (Apple moved them from Foundation to CFNetwork in iOS 7/8).
 FOUNDATION_ONLY_ON_IOS6 = {
     "_NSURLAuthenticationMethodServerTrust",
     "_OBJC_CLASS_$_NSURLConnection",
@@ -52,14 +52,6 @@ FOUNDATION_ONLY_ON_IOS6 = {
     "_OBJC_CLASS_$_NSHTTPURLResponse",
     "_OBJC_CLASS_$_NSURLResponse",
     "_OBJC_CLASS_$_NSURLCredential",
-    "_OBJC_CLASS_$_NSUserDefaults",
-    "_OBJC_CLASS_$_NSURL",
-    "_OBJC_CLASS_$_NSTimer",
-    "_OBJC_CLASS_$_NSRunLoop",
-    "_OBJC_CLASS_$_NSData",
-    "_OBJC_CLASS_$_NSMutableData",
-    "_OBJC_CLASS_$_NSCache",
-    "_NSRunLoopCommonModes",
 }
 
 
