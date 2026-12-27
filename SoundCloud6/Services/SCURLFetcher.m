@@ -5,6 +5,7 @@
 
 #import "SCURLFetcher.h"
 #import "SCConfig.h"
+#import "SCModernTLSClient.h"
 
 @interface SCURLFetcher () <NSURLConnectionDataDelegate>
 @property (nonatomic, strong) NSURLConnection *connection;
@@ -15,6 +16,7 @@
 @property (nonatomic, assign) BOOL redirectOnly;
 @property (nonatomic, strong) NSURL *lastURL;
 @property (nonatomic, assign) BOOL finished;
+@property (nonatomic, assign) BOOL cancelled;
 @property (nonatomic, strong) SCURLFetcher *selfRetain;
 @end
 
@@ -44,9 +46,39 @@
 
     SCURLFetcher *fetcher = [[SCURLFetcher alloc] init];
     fetcher.completion = completion;
-    fetcher.receivedData = [NSMutableData data];
     fetcher.lastURL = url;
 
+    // For HTTPS URLs, use embedded mbedTLS 2.28 (modern TLS 1.2 AES-GCM / ChaCha20 / SNI)
+    // so iPhone 4s (iOS 6.1.3) works standalone anywhere without any PC or Proxy!
+    if ([[url.scheme lowercaseString] isEqualToString:@"https"]) {
+        NSDictionary *headersCopy = [headers copy];
+        NSTimeInterval effTimeout = (timeout > 0) ? timeout : 20.0;
+        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+            NSInteger code = 0;
+            NSURL *finalURL = nil;
+            NSError *err = nil;
+            NSData *data = [SCModernTLSClient syncFetchURL:url
+                                                   headers:headersCopy
+                                                   timeout:effTimeout
+                                        stopAtNonShortlink:NO
+                                                statusCode:&code
+                                                  finalURL:&finalURL
+                                                     error:&err];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (fetcher.cancelled || fetcher.finished) return;
+                fetcher.finished = YES;
+                SCURLFetcherCompletion block = fetcher.completion;
+                fetcher.completion = nil;
+                if (block) {
+                    block(data, code, err);
+                }
+            });
+        });
+        return fetcher;
+    }
+
+    // Plain HTTP (e.g. local LAN Proxy or 127.0.0.1) uses native NSURLConnection
+    fetcher.receivedData = [NSMutableData data];
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url
                                                            cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                                        timeoutInterval:(timeout > 0 ? timeout : 20.0)];
@@ -58,6 +90,7 @@
     }
 
     dispatch_block_t startBlock = ^{
+        if (fetcher.cancelled) return;
         fetcher.selfRetain = fetcher;
         NSURLConnection *conn = [[NSURLConnection alloc] initWithRequest:request delegate:fetcher startImmediately:NO];
         fetcher.connection = conn;
@@ -93,30 +126,34 @@
     fetcher.redirectCompletion = completion;
     fetcher.lastURL = url;
 
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url
-                                                           cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
-                                                       timeoutInterval:(timeout > 0 ? timeout : 15.0)];
-    [request setValue:[self defaultUserAgent] forHTTPHeaderField:@"User-Agent"];
-    [request setValue:@"*/*" forHTTPHeaderField:@"Accept"];
-
-    dispatch_block_t startBlock = ^{
-        fetcher.selfRetain = fetcher;
-        NSURLConnection *conn = [[NSURLConnection alloc] initWithRequest:request delegate:fetcher startImmediately:NO];
-        fetcher.connection = conn;
-        [conn scheduleInRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
-        [conn start];
-    };
-
-    if ([NSThread isMainThread]) {
-        startBlock();
-    } else {
-        dispatch_async(dispatch_get_main_queue(), startBlock);
-    }
+    NSTimeInterval effTimeout = (timeout > 0) ? timeout : 15.0;
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        NSInteger code = 0;
+        NSURL *finalURL = nil;
+        NSError *err = nil;
+        [SCModernTLSClient syncFetchURL:url
+                                headers:nil
+                                timeout:effTimeout
+                     stopAtNonShortlink:YES
+                             statusCode:&code
+                               finalURL:&finalURL
+                                  error:&err];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (fetcher.cancelled || fetcher.finished) return;
+            fetcher.finished = YES;
+            SCRedirectCompletion rblock = fetcher.redirectCompletion;
+            fetcher.redirectCompletion = nil;
+            if (rblock) {
+                rblock(finalURL ?: url, err);
+            }
+        });
+    });
 
     return fetcher;
 }
 
 - (void)cancel {
+    self.cancelled = YES;
     dispatch_block_t cancelBlock = ^{
         if (self.finished) return;
         self.finished = YES;
@@ -133,7 +170,7 @@
     }
 }
 
-#pragma mark - NSURLConnectionDelegate
+#pragma mark - NSURLConnectionDelegate (Plain HTTP)
 
 - (void)connection:(NSURLConnection *)connection willSendRequestForAuthenticationChallenge:(NSURLAuthenticationChallenge *)challenge {
     if ([challenge.protectionSpace.authenticationMethod isEqualToString:NSURLAuthenticationMethodServerTrust]) {
@@ -146,55 +183,7 @@
     [challenge.sender performDefaultHandlingForAuthenticationChallenge:challenge];
 }
 
-- (NSURLRequest *)connection:(NSURLConnection *)connection
-             willSendRequest:(NSURLRequest *)request
-            redirectResponse:(NSURLResponse *)response {
-    if (request.URL) {
-        self.lastURL = request.URL;
-        if (self.redirectOnly && response != nil) {
-            NSString *host = [request.URL.host lowercaseString];
-            if (host.length > 0 &&
-                [host rangeOfString:@"on.soundcloud.com"].location == NSNotFound &&
-                [host rangeOfString:@"snd.sc"].location == NSNotFound) {
-                // Reached destination soundcloud.com URL — finish immediately without downloading HTML body
-                NSURL *dest = request.URL;
-                if (!self.finished) {
-                    self.finished = YES;
-                    SCRedirectCompletion rblock = self.redirectCompletion;
-                    [self.connection cancel];
-                    self.connection = nil;
-                    self.redirectCompletion = nil;
-                    self.selfRetain = nil;
-                    if (rblock) {
-                        rblock(dest, nil);
-                    }
-                }
-                return nil;
-            }
-        }
-    }
-    return request;
-}
-
 - (void)connection:(NSURLConnection *)connection didReceiveResponse:(NSURLResponse *)response {
-    if (response.URL) {
-        self.lastURL = response.URL;
-    }
-    if (self.redirectOnly) {
-        if (!self.finished) {
-            self.finished = YES;
-            SCRedirectCompletion rblock = self.redirectCompletion;
-            NSURL *dest = self.lastURL;
-            [self.connection cancel];
-            self.connection = nil;
-            self.redirectCompletion = nil;
-            self.selfRetain = nil;
-            if (rblock) {
-                rblock(dest, nil);
-            }
-        }
-        return;
-    }
     if ([response isKindOfClass:[NSHTTPURLResponse class]]) {
         self.statusCode = [(NSHTTPURLResponse *)response statusCode];
     }
@@ -202,24 +191,12 @@
 }
 
 - (void)connection:(NSURLConnection *)connection didReceiveData:(NSData *)data {
-    if (self.redirectOnly) return;
     [self.receivedData appendData:data];
 }
 
 - (void)connectionDidFinishLoading:(NSURLConnection *)connection {
     if (self.finished) return;
     self.finished = YES;
-    if (self.redirectOnly) {
-        SCRedirectCompletion rblock = self.redirectCompletion;
-        NSURL *dest = self.lastURL;
-        self.connection = nil;
-        self.redirectCompletion = nil;
-        self.selfRetain = nil;
-        if (rblock) {
-            rblock(dest, nil);
-        }
-        return;
-    }
     SCURLFetcherCompletion block = self.completion;
     NSData *data = [self.receivedData copy];
     NSInteger code = self.statusCode;
@@ -234,16 +211,6 @@
 - (void)connection:(NSURLConnection *)connection didFailWithError:(NSError *)error {
     if (self.finished) return;
     self.finished = YES;
-    if (self.redirectOnly) {
-        SCRedirectCompletion rblock = self.redirectCompletion;
-        self.connection = nil;
-        self.redirectCompletion = nil;
-        self.selfRetain = nil;
-        if (rblock) {
-            rblock(nil, error);
-        }
-        return;
-    }
     SCURLFetcherCompletion block = self.completion;
     NSInteger code = self.statusCode;
     self.connection = nil;
