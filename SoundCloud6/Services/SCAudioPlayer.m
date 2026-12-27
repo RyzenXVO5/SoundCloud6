@@ -12,6 +12,8 @@
 #import "SCImageLoader.h"
 #import "SCFavoritesManager.h"
 #import "SCURLFetcher.h"
+#import "SCConfig.h"
+#import "SCLocalHLSProxy.h"
 
 NSString *const SCAudioPlayerTrackDidChangeNotification   = @"SCAudioPlayerTrackDidChangeNotification";
 NSString *const SCAudioPlayerArtworkDidUpdateNotification = @"SCAudioPlayerArtworkDidUpdateNotification";
@@ -283,7 +285,15 @@ static void *kSCPlayerItemLikelyToKeepUpContext = &kSCPlayerItemLikelyToKeepUpCo
             return;
         }
 
-        [strongSelf startAVPlayerWithURL:streamURL generation:gen];
+        NSURL *playableURL = streamURL;
+        if (![SCConfig sharedConfig].isProxyConfiguredAndEnabled) {
+            NSString *abs = [streamURL.absoluteString lowercaseString];
+            if ([abs rangeOfString:@".m3u8"].location != NSNotFound || [track.streamProtocol isEqualToString:@"hls"]) {
+                playableURL = [[SCLocalHLSProxy sharedProxy] localURLForRemoteHLSURL:streamURL] ?: streamURL;
+            }
+        }
+
+        [strongSelf startAVPlayerWithURL:playableURL generation:gen];
     }];
 }
 
