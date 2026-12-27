@@ -91,13 +91,16 @@ static NSString *SCArtworkVariant(NSString *urlString, NSString *variant) {
 
     // Pick best iOS 6 compatible transcoding:
     // Priority 1: progressive audio/mpeg (MP3 — best seeking & compatibility on iOS 6 AVPlayer)
-    // Priority 2: hls audio/mpeg (MP3 HLS .m3u8 — natively supported on iOS 6 AVPlayer)
-    // Avoid audio/ogg (Opus) because iOS 6 AVPlayer cannot decode Opus/Ogg.
+    // Priority 2: hls audio/mpeg (classic MP3 HLS — NOT audio/mpegurl abr_sq which fails without auth)
+    // Priority 3: hls audio/mp4 (AAC-LC fMP4 — transmuxed on-the-fly to ADTS .aac HLS v3 for iOS 6!)
+    // Avoid audio/ogg (Opus) and audio/mpegurl (abr_sq).
     NSDictionary *media = [dict[@"media"] isKindOfClass:[NSDictionary class]] ? dict[@"media"] : nil;
     NSArray *transcodings = [media[@"transcodings"] isKindOfClass:[NSArray class]] ? media[@"transcodings"] : nil;
 
     NSString *bestProgressiveURL = nil;
     NSString *bestHlsMpegURL = nil;
+    NSString *bestHlsAacHQURL = nil;
+    NSString *bestHlsAacURL = nil;
     NSString *fallbackURL = nil;
     NSString *fallbackProtocol = nil;
 
@@ -107,21 +110,29 @@ static NSString *SCArtworkVariant(NSString *urlString, NSString *variant) {
         if (tcURL.length == 0) continue;
 
         NSDictionary *fmt = [tc[@"format"] isKindOfClass:[NSDictionary class]] ? tc[@"format"] : nil;
-        NSString *protocol = SCSafeString(fmt[@"protocol"]);
-        NSString *mimeType = SCSafeString(fmt[@"mime_type"]);
+        NSString *protocol = [SCSafeString(fmt[@"protocol"]) lowercaseString];
+        NSString *mimeType = [SCSafeString(fmt[@"mime_type"]) lowercaseString];
+        NSString *preset   = [SCSafeString(tc[@"preset"]) lowercaseString];
 
-        BOOL isMpeg = (mimeType && [mimeType rangeOfString:@"mpeg" options:NSCaseInsensitiveSearch].location != NSNotFound);
-        BOOL isAac = (mimeType && ([mimeType rangeOfString:@"aac" options:NSCaseInsensitiveSearch].location != NSNotFound ||
-                                   [mimeType rangeOfString:@"mp4" options:NSCaseInsensitiveSearch].location != NSNotFound));
-        BOOL isOgg = (mimeType && ([mimeType rangeOfString:@"ogg" options:NSCaseInsensitiveSearch].location != NSNotFound ||
-                                   [mimeType rangeOfString:@"opus" options:NSCaseInsensitiveSearch].location != NSNotFound));
+        BOOL isMpegUrl = (mimeType && [mimeType rangeOfString:@"mpegurl"].location != NSNotFound);
+        BOOL isMpegAudio = (mimeType && !isMpegUrl && [mimeType rangeOfString:@"mpeg"].location != NSNotFound);
+        BOOL isAacMp4 = (mimeType && ([mimeType rangeOfString:@"mp4"].location != NSNotFound ||
+                                      [mimeType rangeOfString:@"aac"].location != NSNotFound));
+        BOOL isOgg = (mimeType && ([mimeType rangeOfString:@"ogg"].location != NSNotFound ||
+                                   [mimeType rangeOfString:@"opus"].location != NSNotFound));
 
-        if ([protocol isEqualToString:@"progressive"] && (isMpeg || isAac)) {
+        if ([protocol isEqualToString:@"progressive"] && (isMpegAudio || isAacMp4)) {
             bestProgressiveURL = tcURL;
             break;
-        } else if ([protocol isEqualToString:@"hls"] && (isMpeg || isAac) && !bestHlsMpegURL) {
+        } else if ([protocol isEqualToString:@"hls"] && isMpegAudio && !bestHlsMpegURL) {
             bestHlsMpegURL = tcURL;
-        } else if (!isOgg && !fallbackURL) {
+        } else if ([protocol isEqualToString:@"hls"] && isAacMp4) {
+            if (preset && [preset rangeOfString:@"160"].location != NSNotFound && !bestHlsAacHQURL) {
+                bestHlsAacHQURL = tcURL;
+            } else if (!bestHlsAacURL) {
+                bestHlsAacURL = tcURL;
+            }
+        } else if (!isOgg && !isMpegUrl && !fallbackURL) {
             fallbackURL = tcURL;
             fallbackProtocol = protocol ?: @"progressive";
         }
@@ -132,6 +143,12 @@ static NSString *SCArtworkVariant(NSString *urlString, NSString *variant) {
         track.streamProtocol = @"progressive";
     } else if (bestHlsMpegURL) {
         track.transcodingURL = bestHlsMpegURL;
+        track.streamProtocol = @"hls";
+    } else if (bestHlsAacHQURL) {
+        track.transcodingURL = bestHlsAacHQURL;
+        track.streamProtocol = @"hls";
+    } else if (bestHlsAacURL) {
+        track.transcodingURL = bestHlsAacURL;
         track.streamProtocol = @"hls";
     } else if (fallbackURL) {
         track.transcodingURL = fallbackURL;
