@@ -53,6 +53,45 @@ static NSString *const kSoundCloudAPIBase = @"https://api-v2.soundcloud.com";
                            userInfo:@{NSLocalizedDescriptionKey: (message ?: @"Lỗi kết nối SoundCloud.")}];
 }
 
++ (NSString *)normalizeSoundCloudURL:(NSString *)rawInput {
+    if (rawInput.length == 0) return @"";
+    NSString *text = [rawInput stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+
+    // Extract URL if user pasted share text like "Listen to X on #SoundCloud https://on.soundcloud.com/..."
+    NSRegularExpression *urlRegex = [NSRegularExpression regularExpressionWithPattern:@"https?://[^\\s\"'<>]+"
+                                                                              options:NSRegularExpressionCaseInsensitive
+                                                                                error:nil];
+    NSTextCheckingResult *urlMatch = [urlRegex firstMatchInString:text options:0 range:NSMakeRange(0, text.length)];
+    if (urlMatch) {
+        text = [text substringWithRange:urlMatch.range];
+    } else if (![text hasPrefix:@"http://"] && ![text hasPrefix:@"https://"]) {
+        text = [@"https://" stringByAppendingString:text];
+    }
+
+    // Normalize mobile/www hosts to soundcloud.com because /resolve returns 404 on m.soundcloud.com
+    text = [text stringByReplacingOccurrencesOfString:@"http://m.soundcloud.com/" withString:@"https://soundcloud.com/" options:NSCaseInsensitiveSearch range:NSMakeRange(0, text.length)];
+    text = [text stringByReplacingOccurrencesOfString:@"https://m.soundcloud.com/" withString:@"https://soundcloud.com/" options:NSCaseInsensitiveSearch range:NSMakeRange(0, text.length)];
+    text = [text stringByReplacingOccurrencesOfString:@"http://mobile.soundcloud.com/" withString:@"https://soundcloud.com/" options:NSCaseInsensitiveSearch range:NSMakeRange(0, text.length)];
+    text = [text stringByReplacingOccurrencesOfString:@"https://mobile.soundcloud.com/" withString:@"https://soundcloud.com/" options:NSCaseInsensitiveSearch range:NSMakeRange(0, text.length)];
+    text = [text stringByReplacingOccurrencesOfString:@"http://www.soundcloud.com/" withString:@"https://soundcloud.com/" options:NSCaseInsensitiveSearch range:NSMakeRange(0, text.length)];
+    text = [text stringByReplacingOccurrencesOfString:@"https://www.soundcloud.com/" withString:@"https://soundcloud.com/" options:NSCaseInsensitiveSearch range:NSMakeRange(0, text.length)];
+    if ([text hasPrefix:@"http://soundcloud.com/"]) {
+        text = [@"https://" stringByAppendingString:[text substringFromIndex:7]];
+    }
+
+    // Strip fragment (#...) and tracking query params (?si=...&utm_...) unless secret_token is present
+    NSRange hashRange = [text rangeOfString:@"#"];
+    if (hashRange.location != NSNotFound) {
+        text = [text substringToIndex:hashRange.location];
+    }
+    NSRange qRange = [text rangeOfString:@"?"];
+    if (qRange.location != NSNotFound &&
+        [text rangeOfString:@"secret_token=" options:NSCaseInsensitiveSearch].location == NSNotFound) {
+        text = [text substringToIndex:qRange.location];
+    }
+    return text;
+}
+
 - (NSString *)friendlyMessageForError:(NSError *)error statusCode:(NSInteger)statusCode {
     if (error) {
         if ([error.domain isEqualToString:NSURLErrorDomain]) {
@@ -60,19 +99,19 @@ static NSString *const kSoundCloudAPIBase = @"https://api-v2.soundcloud.com";
                 error.code == NSURLErrorServerCertificateUntrusted ||
                 error.code == NSURLErrorServerCertificateHasUnknownRoot ||
                 error.code == NSURLErrorServerCertificateHasBadDate) {
-                return @"Lỗi SSL/TLS trên iOS 6.1.3. Hãy bật Chế độ Proxy trong Cài đặt hoặc cài chứng chỉ gốc mới.";
+                return [NSString stringWithFormat:@"Lỗi SSL/TLS trên iOS 6.1.3 (mã %ld). Hãy bật Chế độ Proxy trong Cài đặt và chạy sc_relay trên máy tính.", (long)error.code];
             }
             if (error.code == NSURLErrorCannotConnectToHost || error.code == NSURLErrorTimedOut) {
                 if ([SCConfig sharedConfig].isProxyConfiguredAndEnabled) {
-                    return @"Không thể kết nối tới máy chủ Proxy. Hãy kiểm tra IP và đảm bảo sc_relay.py đang chạy.";
+                    return @"Không thể kết nối tới máy chủ Proxy. Hãy kiểm tra IP trong Cài đặt và đảm bảo sc_relay đang chạy trên máy tính.";
                 }
-                return @"Không thể kết nối tới SoundCloud (hết thời gian chờ).";
+                return [NSString stringWithFormat:@"Không thể kết nối tới SoundCloud (mã %ld). Hãy thử bật Chế độ Proxy trong Cài đặt.", (long)error.code];
             }
             if (error.code == NSURLErrorNotConnectedToInternet) {
                 return @"Thiết bị chưa có kết nối Internet.";
             }
         }
-        return error.localizedDescription ?: @"Lỗi mạng không xác định.";
+        return [NSString stringWithFormat:@"%@ (%@ %ld)", error.localizedDescription ?: @"Lỗi mạng không xác định.", error.domain ?: @"ERR", (long)error.code];
     }
     if (statusCode == 401 || statusCode == 403) {
         return @"SoundCloud từ chối client_id (401/403). Hãy thử làm mới client_id hoặc dùng Chế độ Proxy.";
@@ -247,8 +286,8 @@ static NSString *const kSoundCloudAPIBase = @"https://api-v2.soundcloud.com";
 - (NSString *)extractClientIDFromJS:(NSString *)js {
     if (js.length == 0) return nil;
     NSArray *patterns = @[
-        @"client_id:\"([a-zA-Z0-9]{20,40})\"",
-        @"client_id='([a-zA-Z0-9]{20,40})'",
+        @"client_id\\s*:\\s*\"([a-zA-Z0-9]{20,40})\"" ,
+        @"client_id\\s*:\\s*'([a-zA-Z0-9]{20,40})'",
         @"client_id=([a-zA-Z0-9]{20,40})"
     ];
     for (NSString *pattern in patterns) {
@@ -339,8 +378,8 @@ static NSString *const kSoundCloudAPIBase = @"https://api-v2.soundcloud.com";
 #pragma mark - Resolve SoundCloud URL
 
 - (SCURLFetcher *)resolveSoundCloudURL:(NSString *)urlString completion:(SCTracksCompletion)completion {
-    NSString *trimmed = [urlString stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    if (trimmed.length == 0) {
+    NSString *normalized = [SCAPIClient normalizeSoundCloudURL:urlString];
+    if (normalized.length == 0) {
         if (completion) completion(nil, [self errorWithCode:-2 message:@"Vui lòng nhập đường dẫn SoundCloud."]);
         return nil;
     }
@@ -349,7 +388,7 @@ static NSString *const kSoundCloudAPIBase = @"https://api-v2.soundcloud.com";
     if (cfg.isProxyConfiguredAndEnabled) {
         NSString *proxyURL = [NSString stringWithFormat:@"%@/api/resolve?url=%@",
                               [cfg normalizedProxyBaseURL],
-                              [SCAPIClient urlEncode:trimmed]];
+                              [SCAPIClient urlEncode:normalized]];
         return [SCURLFetcher fetchURL:[NSURL URLWithString:proxyURL] headers:nil timeout:25.0 completion:^(NSData *data, NSInteger statusCode, NSError *error) {
             if (error || statusCode >= 400) {
                 if (completion) completion(nil, [self errorWithCode:statusCode ?: -1 message:[self friendlyMessageForError:error statusCode:statusCode]]);
@@ -361,7 +400,16 @@ static NSString *const kSoundCloudAPIBase = @"https://api-v2.soundcloud.com";
         }];
     }
 
-    [self directResolveURL:trimmed allowRetry:YES completion:completion];
+    // Expand on.soundcloud.com / snd.sc short links before calling /resolve in Direct Mode
+    if ([normalized rangeOfString:@"on.soundcloud.com" options:NSCaseInsensitiveSearch].location != NSNotFound ||
+        [normalized rangeOfString:@"snd.sc" options:NSCaseInsensitiveSearch].location != NSNotFound) {
+        return [SCURLFetcher resolveRedirectURL:[NSURL URLWithString:normalized] timeout:15.0 completion:^(NSURL *finalURL, NSError *err) {
+            NSString *expanded = finalURL ? [SCAPIClient normalizeSoundCloudURL:finalURL.absoluteString] : normalized;
+            [self directResolveURL:expanded allowRetry:YES completion:completion];
+        }];
+    }
+
+    [self directResolveURL:normalized allowRetry:YES completion:completion];
     return nil;
 }
 
@@ -444,9 +492,11 @@ static NSString *const kSoundCloudAPIBase = @"https://api-v2.soundcloud.com";
 
     SCConfig *cfg = [SCConfig sharedConfig];
     if (cfg.isProxyConfiguredAndEnabled) {
-        // Proxy server handles resolving fresh SoundCloud transcoding URL and streaming audio/mpeg with HTTP Range
-        NSMutableString *urlStr = [NSMutableString stringWithFormat:@"%@/api/stream?id=%@",
+        // iOS 6 AVPlayer expects .m3u8 extension for HLS playlists and .mp3/.aac for progressive streams
+        NSString *endpoint = [track.streamProtocol isEqualToString:@"progressive"] ? @"/api/stream.mp3" : @"/api/stream.m3u8";
+        NSMutableString *urlStr = [NSMutableString stringWithFormat:@"%@%@?id=%@",
                                    [cfg normalizedProxyBaseURL],
+                                   endpoint,
                                    [SCAPIClient urlEncode:track.trackId ?: @""]];
         if (track.permalinkURL.length > 0) {
             [urlStr appendFormat:@"&url=%@", [SCAPIClient urlEncode:track.permalinkURL]];
