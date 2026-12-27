@@ -200,7 +200,7 @@ typedef enum {
             tf.text = cfg.proxyBaseURL;
             tf.keyboardType = UIKeyboardTypeURL;
             tf.autocapitalizationType = UITextAutocapitalizationTypeNone;
-            tf.autocorrectionType = UITextAutocapitalizationTypeNo;
+            tf.autocorrectionType = UITextAutocorrectionTypeNo;
             [alert show];
         } else if (indexPath.row == 2) {
             [self runConnectionTest];
