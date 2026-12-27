@@ -52,15 +52,16 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1-ios6
-          name: SoundCloud6 v1.0.1 (iOS 6.1.3 / iPhone 4s)
+          tag_name: v1.0.2-ios6
+          name: SoundCloud6 v1.0.2 (iOS 6.1.3 / iPhone 4s)
           body: |
-            Bản build SoundCloud6 cho **iPhone 4s (iOS 6.1.3 Jailbreak, armv7)** biên dịch với **iPhoneOS 6.1 SDK gốc** và ký Mach-O chuẩn **SHA-1 CodeDirectory 0x20100**.
+            Bản build SoundCloud6 v1.0.2 cho **iPhone 4s (iOS 6.1.3 Jailbreak, armv7)**.
 
-            ### Đã sửa lỗi crash khi mở ứng dụng
-            - Sử dụng `iPhoneOS6.1.sdk` gốc (`Foundation 993.0.0`, loại bỏ hoàn toàn lỗi bind sai symbol `CFNetwork.framework`).
-            - Ký Mach-O ad-hoc chuẩn SHA-1 `0x20100` (`CS_ADHOC`), tương thích trực tiếp với kernel iOS 6.1.3.
-            - Loại bỏ private entitlement `com.apple.private.security.no-container` và bổ sung `CFBundleSupportedPlatforms` / `UIDeviceFamily`.
+            ### Các lỗi vừa sửa ở v1.0.2
+            - **Sửa lỗi không tìm được bài hát ở chế độ Trực tiếp:** Đổi `User-Agent` sang Desktop Chrome để SoundCloud trả về đúng bộ script desktop (`a-v2.sndcdn.com`) thay vì bản mobile (`m.sndcdn.com`), giúp tự động trích xuất `client_id` thành công.
+            - **Sửa lỗi dán link SoundCloud:** Tự động trích xuất link từ chuỗi chia sẻ, chuẩn hoá `m.soundcloud.com` / `www.soundcloud.com` sang `soundcloud.com`, xoá tham số tracking (`?si=...`), và tự động giải nén link rút gọn `on.soundcloud.com` / `snd.sc`.
+            - **Hỗ trợ phát nhạc SoundCloud 2026 (fMP4 HLS AAC -> ADTS `.aac` HLS v3) ngay trên iOS 6.1.3:** Tích hợp bộ chuyển đổi không mất chất lượng (lossless transmuxing) trong cả ứng dụng (`SCLocalHLSProxy`) lẫn máy chủ Relay (`server/sc_relay.py` & `server/sc_relay.ps1` chạy trực tiếp trên Windows không cần cài Python).
+            - **Bổ sung đuôi `.m3u8`/`.mp3`/`.aac`** cho URL phát nhạc để `AVPlayer` trên iOS 6.1.3 nhận diện chuẩn xác.
 
             ### Cách cài đặt
             - **File `.ipa`:** Gỡ bản cũ trên iPhone 4s, đảm bảo đã cài **AppSync Unified (iOS 6)** rồi cài `SoundCloud6-iOS6.ipa` bằng 3uTools / iFunBox.
