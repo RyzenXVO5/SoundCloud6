@@ -594,11 +594,12 @@ static void *kSCPlayerItemLikelyToKeepUpContext = &kSCPlayerItemLikelyToKeepUpCo
     if (minutes > 0) {
         NSTimeInterval interval = minutes * 60.0;
         self.sleepFireDate = [NSDate dateWithTimeIntervalSinceNow:interval];
-        self.sleepTimer = [NSTimer scheduledTimerWithTimeInterval:interval
-                                                           target:self
-                                                         selector:@selector(sleepTimerFired:)
-                                                         userInfo:nil
-                                                          repeats:NO];
+        self.sleepTimer = [NSTimer timerWithTimeInterval:interval
+                                                  target:self
+                                                selector:@selector(sleepTimerFired:)
+                                                userInfo:nil
+                                                 repeats:NO];
+        [[NSRunLoop mainRunLoop] addTimer:self.sleepTimer forMode:NSRunLoopCommonModes];
     }
     [[NSNotificationCenter defaultCenter] postNotificationName:SCAudioPlayerStateDidChangeNotification object:self];
 }
