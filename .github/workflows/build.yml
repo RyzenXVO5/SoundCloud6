@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-ios6:
     runs-on: ubuntu-24.04
@@ -45,3 +48,26 @@ jobs:
         with:
           name: SoundCloud6-iOS6-armv7
           path: dist/
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.1-ios6
+          name: SoundCloud6 v1.0.1 (iOS 6.1.3 / iPhone 4s)
+          body: |
+            Bản build SoundCloud6 cho **iPhone 4s (iOS 6.1.3 Jailbreak, armv7)** biên dịch với **iPhoneOS 6.1 SDK gốc** và ký Mach-O chuẩn **SHA-1 CodeDirectory 0x20100**.
+
+            ### Đã sửa lỗi crash khi mở ứng dụng
+            - Sử dụng `iPhoneOS6.1.sdk` gốc (`Foundation 993.0.0`, loại bỏ hoàn toàn lỗi bind sai symbol `CFNetwork.framework`).
+            - Ký Mach-O ad-hoc chuẩn SHA-1 `0x20100` (`CS_ADHOC`), tương thích trực tiếp với kernel iOS 6.1.3.
+            - Loại bỏ private entitlement `com.apple.private.security.no-container` và bổ sung `CFBundleSupportedPlatforms` / `UIDeviceFamily`.
+
+            ### Cách cài đặt
+            - **File `.ipa`:** Gỡ bản cũ trên iPhone 4s, đảm bảo đã cài **AppSync Unified (iOS 6)** rồi cài `SoundCloud6-iOS6.ipa` bằng 3uTools / iFunBox.
+            - **File `.deb`:** Chép vào máy và cài bằng iFile hoặc `dpkg -i com.classic.soundcloud6_1.0.0_iphoneos-arm.deb && uicache`.
+          files: |
+            dist/SoundCloud6-iOS6.ipa
+            dist/com.classic.soundcloud6_1.0.0_iphoneos-arm.deb
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
