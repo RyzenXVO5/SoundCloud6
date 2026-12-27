@@ -11,7 +11,7 @@
 #import "SCUIHelpers.h"
 #import "SCQueueViewController.h"
 
-@interface SCNowPlayingViewController () <UIActionSheetDelegate>
+@interface SCNowPlayingViewController () <UIActionSheetDelegate, UIAlertViewDelegate>
 @property (nonatomic, strong) UIImageView *artworkView;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UILabel *artistLabel;
@@ -308,8 +308,7 @@
     } else if (player.state == SCPlayerStateError) {
         self.statusLabel.text = @"Lỗi phát (chạm ▶ thử lại)";
     } else if (player.sleepTimerRemaining > 0) {
-        NSInteger mins = (NSInteger)ceil(player.sleepTimerRemaining / 60.0);
-        self.statusLabel.text = [NSString stringWithFormat:@"Hẹn tắt: %ld phút", (long)mins];
+        self.statusLabel.text = [NSString stringWithFormat:@"Hẹn tắt: %@", [SCTrack formatTime:player.sleepTimerRemaining]];
     } else {
         self.statusLabel.text = @"";
     }
@@ -330,6 +329,14 @@
         self.remainingLabel.text = @"0:00";
         self.progressSlider.maximumValue = 1.0f;
         self.progressSlider.value = 0.0f;
+    }
+
+    if (player.state == SCPlayerStatePlaying || player.state == SCPlayerStatePaused) {
+        if (player.sleepTimerRemaining > 0) {
+            self.statusLabel.text = [NSString stringWithFormat:@"Hẹn tắt: %@", [SCTrack formatTime:player.sleepTimerRemaining]];
+        } else if ([self.statusLabel.text hasPrefix:@"Hẹn tắt:"]) {
+            self.statusLabel.text = @"";
+        }
     }
 }
 
@@ -355,15 +362,20 @@
 }
 
 - (void)sleepTimerTapped:(id)sender {
-    UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:@"Hẹn giờ tắt nhạc"
+    NSTimeInterval rem = [SCAudioPlayer sharedPlayer].sleepTimerRemaining;
+    NSString *title = (rem > 0)
+        ? [NSString stringWithFormat:@"Hẹn giờ tắt nhạc (còn %@)", [SCTrack formatTime:rem]]
+        : @"Hẹn giờ tắt nhạc";
+
+    UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:title
                                                        delegate:self
                                               cancelButtonTitle:@"Huỷ"
                                          destructiveButtonTitle:@"Tắt hẹn giờ"
-                                              otherButtonTitles:@"15 phút", @"30 phút", @"45 phút", @"60 phút", nil];
+                                              otherButtonTitles:@"15 phút", @"30 phút", @"45 phút", @"60 phút", @"Tuỳ chỉnh thời gian...", nil];
     [sheet showInView:self.view];
 }
 
-- (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex {
+- (void)actionSheet:(UIActionSheet *)actionSheet didDismissWithButtonIndex:(NSInteger)buttonIndex {
     if (buttonIndex == actionSheet.cancelButtonIndex) return;
     if (buttonIndex == actionSheet.destructiveButtonIndex) {
         [[SCAudioPlayer sharedPlayer] setSleepTimerMinutes:0];
@@ -374,9 +386,65 @@
     else if (buttonIndex == 2) minutes = 30;
     else if (buttonIndex == 3) minutes = 45;
     else if (buttonIndex == 4) minutes = 60;
+    else if (buttonIndex == 5) {
+        [self showCustomSleepTimerAlert];
+        return;
+    }
     if (minutes > 0) {
         [[SCAudioPlayer sharedPlayer] setSleepTimerMinutes:minutes];
     }
+}
+
+- (void)showCustomSleepTimerAlert {
+    UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@"Tuỳ chỉnh hẹn giờ tắt"
+                                                    message:@"Nhập số phút (VD: 5, 20, 90) hoặc dạng giờ:phút (VD: 1:30):"
+                                                   delegate:self
+                                          cancelButtonTitle:@"Huỷ"
+                                          otherButtonTitles:@"Đặt hẹn giờ", nil];
+    alert.tag = 901;
+    alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+    UITextField *tf = [alert textFieldAtIndex:0];
+    tf.placeholder = @"VD: 20 hoặc 1:30";
+    tf.keyboardType = UIKeyboardTypeNumbersAndPunctuation;
+    tf.clearButtonMode = UITextFieldViewModeWhileEditing;
+    NSTimeInterval rem = [SCAudioPlayer sharedPlayer].sleepTimerRemaining;
+    if (rem > 0) {
+        tf.text = [NSString stringWithFormat:@"%ld", (long)MAX(1, (NSInteger)ceil(rem / 60.0))];
+    }
+    [alert show];
+}
+
+- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
+    if (alertView.tag != 901 || buttonIndex == alertView.cancelButtonIndex) {
+        return;
+    }
+    NSString *raw = [[alertView textFieldAtIndex:0].text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSInteger totalMinutes = 0;
+
+    if ([raw rangeOfString:@":"].location != NSNotFound) {
+        NSArray *parts = [raw componentsSeparatedByString:@":"];
+        if (parts.count == 2) {
+            NSInteger hours = [parts[0] integerValue];
+            NSInteger mins = [parts[1] integerValue];
+            if (hours >= 0 && mins >= 0 && mins < 60) {
+                totalMinutes = hours * 60 + mins;
+            }
+        }
+    } else if (raw.length > 0) {
+        totalMinutes = [raw integerValue];
+    }
+
+    if (totalMinutes < 1 || totalMinutes > 1440) {
+        UIAlertView *err = [[UIAlertView alloc] initWithTitle:@"Thời gian không hợp lệ"
+                                                      message:@"Vui lòng nhập từ 1 đến 1440 phút (hoặc dạng giờ:phút như 1:30)."
+                                                     delegate:nil
+                                            cancelButtonTitle:@"Đóng"
+                                            otherButtonTitles:nil];
+        [err show];
+        return;
+    }
+
+    [[SCAudioPlayer sharedPlayer] setSleepTimerMinutes:totalMinutes];
 }
 
 - (void)favoriteTapped:(id)sender {
